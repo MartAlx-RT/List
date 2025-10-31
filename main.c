@@ -10,12 +10,8 @@ int main(void)
 
     //list.prev[3] = 5;
     //list.next[5] = 3;
-    
-    getchar();
+
     CreateDigraph(&list, "output.dot");
-    
-    getchar();
-    getchar();
 
     //list.free = 2;
 
@@ -23,14 +19,20 @@ int main(void)
 
     ListInsertAfter(&list, 0, 2.6);
 
-    CreateDigraph(&list, "output.dot");
-    getchar();
-
     ListInsertAfter(&list, 0, 5.2);
 
-    getchar();
+    
+
+    ListInsertBefore(&list, 0, 8.0);
 
     CreateDigraph(&list, "output.dot");
+    getchar();
+
+    ListDelete(&list, 1);
+
+    CreateDigraph(&list, "output.dot");
+    //getchar();
+
 
     ListDestroy(&list);
     return 0;

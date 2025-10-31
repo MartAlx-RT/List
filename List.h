@@ -48,3 +48,4 @@ list_err_t ListInsertAfter(list_t *list, size_t insert_place, double insert_val)
 // list_err_t ListInsert(list_t *list, size_t insert_place, double val);
 
 list_err_t ListDestroy(list_t *list);
+list_err_t ListDelete(list_t *list, size_t del_pos);

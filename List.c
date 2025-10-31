@@ -127,14 +127,14 @@ list_err_t ListRealloc(list_t *list, size_t new_capacity)
     return ListVerify(list);
 }
 
-list_err_t ListInsertBefore(list_t *list, size_t insert_place, double insert_val)
+list_err_t ListInsertBefore(list_t *list, size_t ins_pos, double insert_val)
 {
     list_err_t list_err = ListVerify(list);
     if(list_err)
         return list_err;
     
-    if(2 + insert_place >= list->capacity)
-        list_err = ListRealloc(list, insert_place + 2);
+    if(2 + ins_pos >= list->capacity)
+        list_err = ListRealloc(list, ins_pos + 2);
     
     else if(2 + list->size >= list->capacity || list->free == MINUS_ONE)
         list_err = ListRealloc(list, 2 * (list->capacity + 2));
@@ -142,41 +142,27 @@ list_err_t ListInsertBefore(list_t *list, size_t insert_place, double insert_val
     if(list_err)
         return list_err;
 
-    CreateDigraph(list, "output.dot");
-    getchar();
+    const size_t new_free = list->next[list->free];
+
     list->data[list->free] = insert_val;
+    list->next[list->free] = ins_pos;
+    list->prev[list->free] = list->prev[ins_pos];
+    list->next[list->prev[ins_pos]] = list->free;
+    list->prev[ins_pos] = list->free;
 
-    CreateDigraph(list, "output.dot");
-    getchar();
-    list->next[list->free] = insert_place;
-    CreateDigraph(list, "output.dot");
-    getchar();
-    list->prev[list->free] = list->prev[insert_place];
-    CreateDigraph(list, "output.dot");
-    getchar();
-    list->next[list->prev[insert_place]] = list->free;
-    CreateDigraph(list, "output.dot");
-    getchar();
-    list->prev[insert_place] = list->free;
-    CreateDigraph(
-        list, "output.dot");
-    getchar();
-  
-
-    
-    list->free = list->next[list->free];
+    list->free = new_free;
 
     return LIST_NO_ERR;
 }
 
-list_err_t ListInsertAfter(list_t *list, size_t insert_place, double insert_val)
+list_err_t ListInsertAfter(list_t *list, size_t ins_pos, double insert_val)
 {
     list_err_t list_err = ListVerify(list);
     if(list_err)
         return list_err;
     
-    if(2 + insert_place >= list->capacity)
-        list_err = ListRealloc(list, insert_place + 2);
+    if(2 + ins_pos >= list->capacity)
+        list_err = ListRealloc(list, ins_pos + 2);
     
     else if(2 + list->size >= list->capacity || list->free == MINUS_ONE)
         list_err = ListRealloc(list, 2 * (list->capacity + 2));
@@ -186,16 +172,36 @@ list_err_t ListInsertAfter(list_t *list, size_t insert_place, double insert_val)
 
     list->data[list->free] = insert_val;
     
-    //list->next[list->prev[insert_place]] = insert_place;
+    //list->next[list->prev[ins_pos]] = ins_pos;
     const size_t new_free = list->next[list->free];
 
-    list->prev[list->next[insert_place]] = list->free;
-    list->next[list->free] = list->next[insert_place];
-    list->prev[list->free] = insert_place;
-    list->next[insert_place] = list->free;
+    list->prev[list->next[ins_pos]] = list->free;
+    list->next[list->free] = list->next[ins_pos];
+    list->prev[list->free] = ins_pos;
+    list->next[ins_pos] = list->free;
     list->free = new_free;
 
-    return LIST_NO_ERR;
+    return ListVerify(list);
+}
+
+list_err_t ListDelete(list_t *list, size_t del_pos)
+{
+    list_err_t list_err = ListVerify(list);
+    if(list_err)
+        return list_err;
+
+    if(del_pos > list->capacity)
+        return LIST_DELETE_FROM_EMPTY;
+
+    list->data[del_pos] = 0;
+    list->next[list->prev[del_pos]] = list->next[del_pos];
+    list->prev[list->next[del_pos]] = list->prev[del_pos];
+
+    list->prev[del_pos] = MINUS_ONE;
+    list->next[del_pos] = list->free;
+    list->free = del_pos;
+
+    return ListVerify(list);
 }
 
 list_err_t ListDestroy(list_t *list)
