@@ -17,7 +17,7 @@ list_err_t ListVerify(list_t *list)
     if (list->capacity  < 2 + list->size    ||
         list->capacity  < 2 + list->next[0] ||
         list->capacity  < 2 + list->prev[0] ||
-        list->capacity  < 2 + list->free)
+        (list->capacity < 2 + list->free && list->free != MINUS_ONE))
         return LIST_WRONG_SIZES;
 
     if(!isnan(list->data[0]))
@@ -36,15 +36,15 @@ list_err_t ListVerify(list_t *list)
     return LIST_NO_ERR;
 }
 
-list_err_t ListInit(list_t *list, size_t init_size)
+list_err_t ListInit(list_t *list, size_t init_capacity)
 {
     if(list == NULL)
         return LIST_NULLPTR;
 
-    if(init_size == 0)
-        init_size++;
+    if(init_capacity == 0)
+        init_capacity = 3;
     
-    list->capacity = init_size + 2;
+    list->capacity = init_capacity;
 
     list->data = (double *)calloc(list->capacity, sizeof(double));
     if(list->data == NULL)
@@ -85,28 +85,27 @@ list_err_t ListInit(list_t *list, size_t init_size)
 list_err_t ListRealloc(list_t *list, size_t new_capacity)
 {
     list_err_t list_err = ListVerify(list);
-    if(list_err)
-        return list_err;
-    
+
+    _LIST_OK_OR_LEAVE(list_err);
+
     if(new_capacity < 2)
         new_capacity = 3;
 
     else if(new_capacity < list->capacity)
         new_capacity++;
 
+    //list->next[list->capacity - 2] = list->capacity - 1;
+    
     list->data = (double *)realloc(list->data, sizeof(double) * new_capacity);
-    if(list->data == NULL)
-        return LIST_DATA_NULLPTR;
-    
-    list->next[list->capacity - 2] = list->capacity - 1;
-    
-    list->next = (size_t *)realloc(list->next, sizeof(size_t) * new_capacity * 2);
-    if(list->data == NULL)
-        return LIST_NEXT_NULLPTR;
-    
-    list->prev = (size_t *)realloc(list->prev, sizeof(size_t) * new_capacity * 2);
-    if(list->data == NULL)
-        return LIST_PREV_NULLPTR;
+    list->next = (size_t *)realloc(list->next, sizeof(size_t) * new_capacity);
+    list->prev = (size_t *)realloc(list->prev, sizeof(size_t) * new_capacity);
+    if(list->data == NULL || list->next == NULL || list->prev == NULL)
+    {
+        free(list->data);
+        free(list->next);
+        free(list->prev);
+        return LIST_OVERFLOW;
+    }
 
     for (size_t i = list->capacity - 1; i < new_capacity; i++)
     {
@@ -119,67 +118,81 @@ list_err_t ListRealloc(list_t *list, size_t new_capacity)
     list->next[new_capacity - 2] = MINUS_ONE;
     list->next[new_capacity - 1] = MINUS_ONE;
 
-    if(list->free == MINUS_ONE || new_capacity < list->capacity)
+    if(list->free == MINUS_ONE && new_capacity > list->capacity)
+        list->free = list->capacity - 1;
+    
+    else if(list->free == MINUS_ONE)
         list->free = new_capacity - 2;
+
+    if(list->size + 2 > new_capacity)
+        list->size = new_capacity - 2;
 
     list->capacity = new_capacity;
 
     return ListVerify(list);
 }
 
-list_err_t ListInsertBefore(list_t *list, size_t ins_pos, double insert_val)
+list_err_t ListInsertBefore(list_t *list, size_t ins_pos, double ins_val)
 {
     list_err_t list_err = ListVerify(list);
-    if(list_err)
-        return list_err;
-    
-    if(2 + ins_pos >= list->capacity)
-        list_err = ListRealloc(list, ins_pos + 2);
-    
-    else if(2 + list->size >= list->capacity || list->free == MINUS_ONE)
+
+    _LIST_OK_OR_LEAVE(list_err);
+
+    if(list->size == 0)
+        return INSERT_BEFORE_TO_EMPTY;
+
+    if(2 + list->size >= list->capacity || list->free == MINUS_ONE)
         list_err = ListRealloc(list, 2 * (list->capacity + 2));
 
-    if(list_err)
-        return list_err;
+    _LIST_OK_OR_LEAVE(list_err);
+
+    if(2 + ins_pos > list->capacity)
+        list_err = ListRealloc(list, ins_pos + 2);
+
+    _LIST_OK_OR_LEAVE(list_err);
 
     const size_t new_free = list->next[list->free];
 
-    list->data[list->free] = insert_val;
+    list->data[list->free] = ins_val;
     list->next[list->free] = ins_pos;
     list->prev[list->free] = list->prev[ins_pos];
     list->next[list->prev[ins_pos]] = list->free;
     list->prev[ins_pos] = list->free;
 
     list->free = new_free;
+    list->size++;
 
-    return LIST_NO_ERR;
+    return ListVerify(list);
 }
 
-list_err_t ListInsertAfter(list_t *list, size_t ins_pos, double insert_val)
+list_err_t ListInsertAfter(list_t *list, size_t ins_pos, double ins_val)
 {
     list_err_t list_err = ListVerify(list);
-    if(list_err)
-        return list_err;
     
-    if(2 + ins_pos >= list->capacity)
-        list_err = ListRealloc(list, ins_pos + 2);
+    _LIST_OK_OR_LEAVE(list_err);
     
-    else if(2 + list->size >= list->capacity || list->free == MINUS_ONE)
+    if(2 + list->size >= list->capacity || list->free == MINUS_ONE)
         list_err = ListRealloc(list, 2 * (list->capacity + 2));
 
-    if(list_err)
-        return list_err;
+    _LIST_OK_OR_LEAVE(list_err);
 
-    list->data[list->free] = insert_val;
+    if(2 + ins_pos > list->capacity)
+        list_err = ListRealloc(list, ins_pos + 2);
+
+    _LIST_OK_OR_LEAVE(list_err);
+
+    //ListDumpHTML(list, "output.dot", "./Images", "DumpOutput.html", "After Realloc");
     
-    //list->next[list->prev[ins_pos]] = ins_pos;
     const size_t new_free = list->next[list->free];
 
+    list->data[list->free] = ins_val;
     list->prev[list->next[ins_pos]] = list->free;
     list->next[list->free] = list->next[ins_pos];
     list->prev[list->free] = ins_pos;
     list->next[ins_pos] = list->free;
+    
     list->free = new_free;
+    list->size++;
 
     return ListVerify(list);
 }
@@ -187,11 +200,14 @@ list_err_t ListInsertAfter(list_t *list, size_t ins_pos, double insert_val)
 list_err_t ListDelete(list_t *list, size_t del_pos)
 {
     list_err_t list_err = ListVerify(list);
-    if(list_err)
-        return list_err;
 
-    if(del_pos > list->capacity)
+    _LIST_OK_OR_LEAVE(list_err);
+
+    if(1 + del_pos > list->capacity || list->size == 0)
         return LIST_DELETE_FROM_EMPTY;
+    
+    if(del_pos == 0)
+        return LIST_DELETE_ZERO_EL;
 
     list->data[del_pos] = 0;
     list->next[list->prev[del_pos]] = list->next[del_pos];
@@ -201,29 +217,29 @@ list_err_t ListDelete(list_t *list, size_t del_pos)
     list->next[del_pos] = list->free;
     list->free = del_pos;
 
+    list->size--;
+
     return ListVerify(list);
 }
 
-list_err_t ListDestroy(list_t *list)
+void ListDestroy(list_t *list)
 {
-    list_err_t list_err = ListVerify(list);
-
-    if(list_err == LIST_NULLPTR)
-        return LIST_NULLPTR;
+    if(list == NULL)
+        return;
     
-    if(list_err != LIST_DATA_NULLPTR)
+    if(list->data)
     {
         free(list->data);
         list->data = NULL;
     }
 
-    if(list_err != LIST_NEXT_NULLPTR)
+    if(list->next)
     {
         free(list->next);
         list->next = NULL;
     }
 
-    if(list_err != LIST_PREV_NULLPTR)
+    if(list->prev)
     {
         free(list->prev);
         list->prev = NULL;
@@ -231,6 +247,4 @@ list_err_t ListDestroy(list_t *list)
 
     list->capacity = list->size = 0;
     list->free = MINUS_ONE;
-
-    return list_err;
 }

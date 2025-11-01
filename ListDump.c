@@ -8,17 +8,17 @@ int CreateDigraph(list_t *list, const char *output_file_path)
     FILE *output_file = fopen(output_file_path, "w");
     assert(output_file);
 
-    fprintf(output_file, "digraph structs\n{\nrankdir = LR;\n\n");
-
-    /*--------array of logical indexes-------*/
+    fprintf(output_file, "digraph structs\n{\nrankdir = LR;\n\n\n");
     
-    fprintf(output_file, "\n");
-
-    for (size_t phys_i = 0; phys_i < list->capacity; phys_i++)
+    fprintf(output_file, "label%lu[shape=record, style=\"rounded, filled\", fillcolor=\"#f0a8a8ff\", label=\"{phys: %lu | val: %lg | {n: %lld | p: %lld} }\"];\n",
+                0, 0, list->data[0], (long long int)list->next[0], (long long int)list->prev[0]);
+    for (size_t phys_i = 1; phys_i < list->capacity - 1; phys_i++)
     {
         fprintf(output_file, "label%lu[shape=record, style=\"rounded, filled\", fillcolor=\"#f0efa8ff\", label=\"{phys: %lu | val: %lg | {n: %lld | p: %lld} }\"];\n",
                 phys_i, phys_i, list->data[phys_i], (long long int)list->next[phys_i], (long long int)list->prev[phys_i]);
     }
+    fprintf(output_file, "label%lu[shape=record, style=\"rounded, filled\", fillcolor=\"#f0a8a8ff\", label=\"{phys: %lu | val: %lg | {n: %lld | p: %lld} }\"];\n",
+                list->capacity - 1, list->capacity - 1, list->data[list->capacity - 1], (long long int)list->next[list->capacity - 1], (long long int)list->prev[list->capacity - 1]);
 
     for (size_t phys_i = 0; phys_i < list->capacity; phys_i++)
     {
@@ -114,7 +114,7 @@ int ListDumpHTML(list_t *list, const char *dot_file_path, const char *img_dir_pa
     CreateDigraph(list, dot_file_path);
 
     char system_msg[100] = "";
-    snprintf(system_msg, 100, "dot %s -Tpng -o %s/%lu.png\n", dot_file_path, img_dir_path, dump_call_counter);
+    snprintf(system_msg, 100, "dot %s -Tsvg -o %s/%lu.svg\n", dot_file_path, img_dir_path, dump_call_counter);
     //printf("sys_msg = {%s}\n", system_msg);
     system(system_msg);
 
@@ -122,7 +122,7 @@ int ListDumpHTML(list_t *list, const char *dot_file_path, const char *img_dir_pa
     fprintf(html_file, "\t<h3>free=%lu, size=%lu, capacity=%lu</h3>\n", list->free, list->size, list->capacity);
     MakeTableHTML(list, html_file);
 
-    fprintf(html_file, "\t<img  src=\"%s/%lu.png\" alt=\"%s\" width=\"1200px\"/>\n", img_dir_path,dump_call_counter, capture);
+    fprintf(html_file, "\t<img  src=\"%s/%lu.svg\" alt=\"%s\" width=\"1200px\"/>\n", img_dir_path,dump_call_counter, capture);
 
     fprintf(html_file, "\t<hr>\n</pre>\n\n");
     fclose(html_file);
