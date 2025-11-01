@@ -5,6 +5,7 @@
 #include "ErrWrgMsg.h"
 #include <assert.h>
 #include <math.h>
+#include <string.h>
 
 static const size_t MINUS_ONE = (size_t)-1;
 
@@ -49,3 +50,4 @@ list_err_t ListInsertAfter(list_t *list, size_t insert_place, double insert_val)
 
 list_err_t ListDestroy(list_t *list);
 list_err_t ListDelete(list_t *list, size_t del_pos);
+int ListDumpHTML(list_t *list, const char *dot_file_path, const char *img_dir_path, const char *html_file_path, const char *capture);

@@ -25,14 +25,19 @@ int main(void)
 
     ListInsertBefore(&list, 0, 8.0);
 
-    CreateDigraph(&list, "output.dot");
+    //CreateDigraph(&list, "output.dot");
+    ListDumpHTML(&list, "output.dot", "./Images", "DumpOutput.html", "inserted, inserted");
     getchar();
 
     ListDelete(&list, 1);
 
-    CreateDigraph(&list, "output.dot");
-    //getchar();
+    ListDumpHTML(&list, "output.dot", "./Images", "DumpOutput.html", "deleted");
 
+    ListInsertBefore(&list, 3, 52.52);
+
+    ListDumpHTML(&list, "output.dot", "./Images", "DumpOutput.html", "Inserted before 3");
+    // CreateDigraph(&list, "output.dot");
+    // getchar();
 
     ListDestroy(&list);
     return 0;

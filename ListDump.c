@@ -56,7 +56,78 @@ int CreateDigraph(list_t *list, const char *output_file_path)
     fprintf(output_file, "}\n");
 
     fclose(output_file);
+
+    return 0;
+}
+
+int MakeTableHTML(list_t *list, FILE *html_file)
+{
+    assert(list);
+    assert(html_file);
+
+    fprintf(html_file, "\t<table border=\"1\" style=\"margin:0px auto;\">\n\t\t<tbody>\n");
+    fprintf(html_file, "\t\t\t<tr>\n\t\t\t\t<td>i</td>\n");
+    for (size_t i = 0; i < list->capacity; i++)
+        fprintf(html_file, "\t\t\t\t<td>%lu</td>\n", i);
+
+    fprintf(html_file, "\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td>data</td>\n");
+    for (size_t i = 0; i < list->capacity; i++)
+        fprintf(html_file, "\t\t\t\t<td>%lg</td>\n", list->data[i]);
     
+    fprintf(html_file, "\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td>next</td>\n");
+    for (size_t i = 0; i < list->capacity; i++)
+        fprintf(html_file, "\t\t\t\t<td>%lld</td>\n", (long long int)list->next[i]);
+
+    fprintf(html_file, "\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td>prev</td>\n");
+    for (size_t i = 0; i < list->capacity; i++)
+        fprintf(html_file, "\t\t\t\t<td>%lld</td>\n", (long long int)list->prev[i]);
+
+    fprintf(html_file, "\t\t\t</tr>\n\t\t</tbody>\n\t</table>\n");
+
+    return 0;
+}
+
+int ListDumpHTML(list_t *list, const char *dot_file_path, const char *img_dir_path, const char *html_file_path, const char *capture)
+{
+    assert(list);
+    assert(dot_file_path);
+    assert(img_dir_path);
+    assert(html_file_path);
+    assert(capture);
+
+    static size_t dump_call_counter = 0;
+
+    FILE *html_file = NULL;
+
+    if(dump_call_counter == 0)
+    {
+        html_file = fopen(html_file_path, "w");
+        assert(html_file);
+        fclose(html_file);
+    }
+
+    html_file = fopen(html_file_path, "a");
+    assert(html_file);
+
+
+
+    CreateDigraph(list, dot_file_path);
+
+    char system_msg[100] = "";
+    snprintf(system_msg, 100, "dot %s -Tpng -o %s/%lu.png\n", dot_file_path, img_dir_path, dump_call_counter);
+    //printf("sys_msg = {%s}\n", system_msg);
+    system(system_msg);
+
+    fprintf(html_file, "<pre>\n\t<h2>%s</h2>\n", capture);
+    fprintf(html_file, "\t<h3>free=%lu, size=%lu, capacity=%lu</h3>\n", list->free, list->size, list->capacity);
+    MakeTableHTML(list, html_file);
+
+    fprintf(html_file, "\t<img  src=\"%s/%lu.png\" alt=\"%s\" width=\"1200px\"/>\n", img_dir_path,dump_call_counter, capture);
+
+    fprintf(html_file, "\t<hr>\n</pre>\n\n");
+    fclose(html_file);
+
+    dump_call_counter++;
 
     return 0;
 }
